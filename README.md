@@ -64,6 +64,19 @@ Browsers do not load modules from a folder, so serve yours with any web server, 
 
 The word under the orb sits on tinted glass. Apple's Liquid Glass, which bends what is behind it, exists only on Apple systems, and a see-through Electron window cannot blur the desktop.
 
+## Origin
+
+SUKO KUO first made the orb on 25 December 2026 as a native Mac app in Swift and Metal. This web version followed on 31 December 2026.
+
+The source of the Mac app is not public. These are the SHA-256 fingerprints of its drawing code as it was on 31 December 2026, so the original files can be checked against them later:
+
+| File | SHA-256 |
+| --- | --- |
+| `Hologram.metal` | `55617b9ac2719af3f0a6d7a4b747c62a8088b4786d360f4c556aff91ec8cc7d1` |
+| `Hologram.swift` | `165f4cb4fd6f5208d26168cc25bcf6c0ccc59186fb1e2c78e199ad0137f4c20a` |
+| `HologramGeometry.swift` | `18c6f19867ace5d427864a406b5ae840d35f48a4165c7a0fe3b61916f89efc5a` |
+| `OrbLook.swift` | `dbaedb3213d17229b7d725f949a6cd5468e38f283a9ffe61bcf20f178fa22615` |
+
 ## License
 
 Copyright (c) 2026 SUKO KUO, under the MIT + NO AGENT License. It is a variant of the idea behind [MITNC](https://github.com/the-shop/mitnc), for every AI system instead of one company's.
