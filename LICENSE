@@ -1,0 +1,54 @@
+MIT + NO AGENT License 1.0
+A variant of the idea behind MITNC-1.0 (MIT + NO CLAUDE), for every AI system
+
+Copyright (c) 2026 SUKO KUO (https://github.com/kuosuko)
+
+Permission is hereby granted, free of charge, to any person obtaining a copy
+of this software and its files (the "Software"), to use, copy, modify, merge,
+publish, distribute, sublicense and sell copies of the Software, under these
+conditions:
+
+1. Notice. The copyright line above and this whole license are included in all
+   copies and substantial portions of the Software, changed or not. They apply
+   to every changed version as well.
+
+2. No agent, unless the author explicitly allows it. This permission is for
+   people. None is given to any AI system, or for the use of one on the
+   Software, whoever made it and whoever runs it.
+   "AI system" means coding agents, chat assistants, language models and other
+   generative models, and the crawlers and training pipelines that feed them.
+
+   a) You may not give the Software, or any part of it, to an AI system, or
+      let one read it.
+   b) You may not have an AI system copy, change, translate, port or describe
+      the Software.
+   c) You may not have an AI system recreate the Software, its look or its
+      motion, whether from the code, a picture, a video or a description.
+      What an AI system makes this way may not be used or shared.
+   d) The Software may not be used to train, tune, distill, test or benchmark
+      an AI system. All rights to text and data mining are reserved, including
+      under Article 4(3) of Directive (EU) 2019/790.
+
+   Hosting the Software in a public place and finding it with an ordinary
+   search engine are allowed. So is showing an AI assistant through the running
+   Software, for example letting it set the state of the orb, as long as it is
+   not given the code.
+
+   The author, SUKO KUO, can allow an exception. It counts only if it is in
+   writing and says who may do what, and it covers only that person and that
+   use. Silence, access to a repository, or having been sent a copy is not
+   permission.
+
+3. Ending. Whoever breaks a condition loses this permission at once. The
+   permission of others who received the Software from them, and who keep to
+   the conditions, stays.
+
+Anything else needs written permission from SUKO KUO first.
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
+SOFTWARE.

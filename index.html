@@ -1,0 +1,30 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline'; base-uri 'none'; form-action 'none'">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Jarvis for the web</title>
+<link rel="stylesheet" href="src/style.css">
+<link rel="stylesheet" href="src/demo.css">
+</head>
+<body>
+<main>
+  <h1 class="unseen">Jarvis for the web</h1>
+  <div class="stage">
+    <canvas id="orb" role="img" aria-label="The Jarvis hologram"></canvas>
+    <div id="pill" class="pill" role="status"></div>
+  </div>
+  <p id="trouble" role="alert" hidden></p>
+</main>
+<footer>
+  <div class="states" role="group" aria-label="What he is doing"></div>
+  <div class="tools">
+    <button id="voice" type="button" aria-pressed="false">Use my microphone</button>
+    <button id="ground" type="button" aria-pressed="false">Light background</button>
+    <label>Size <input id="size" type="range" min="56" max="460" step="1"></label>
+  </div>
+</footer>
+<script type="module" src="src/demo.js"></script>
+</body>
+</html>

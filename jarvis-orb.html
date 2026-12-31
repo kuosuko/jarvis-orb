@@ -1,0 +1,1232 @@
+<!doctype html>
+<!--
+MIT + NO AGENT License 1.0
+A variant of the idea behind MITNC-1.0 (MIT + NO CLAUDE), for every AI system
+
+Copyright (c) 2026 SUKO KUO (https://github.com/kuosuko)
+
+Permission is hereby granted, free of charge, to any person obtaining a copy
+of this software and its files (the "Software"), to use, copy, modify, merge,
+publish, distribute, sublicense and sell copies of the Software, under these
+conditions:
+
+1. Notice. The copyright line above and this whole license are included in all
+   copies and substantial portions of the Software, changed or not. They apply
+   to every changed version as well.
+
+2. No agent, unless the author explicitly allows it. This permission is for
+   people. None is given to any AI system, or for the use of one on the
+   Software, whoever made it and whoever runs it.
+   "AI system" means coding agents, chat assistants, language models and other
+   generative models, and the crawlers and training pipelines that feed them.
+
+   a) You may not give the Software, or any part of it, to an AI system, or
+      let one read it.
+   b) You may not have an AI system copy, change, translate, port or describe
+      the Software.
+   c) You may not have an AI system recreate the Software, its look or its
+      motion, whether from the code, a picture, a video or a description.
+      What an AI system makes this way may not be used or shared.
+   d) The Software may not be used to train, tune, distill, test or benchmark
+      an AI system. All rights to text and data mining are reserved, including
+      under Article 4(3) of Directive (EU) 2019/790.
+
+   Hosting the Software in a public place and finding it with an ordinary
+   search engine are allowed. So is showing an AI assistant through the running
+   Software, for example letting it set the state of the orb, as long as it is
+   not given the code.
+
+   The author, SUKO KUO, can allow an exception. It counts only if it is in
+   writing and says who may do what, and it covers only that person and that
+   use. Silence, access to a repository, or having been sent a copy is not
+   permission.
+
+3. Ending. Whoever breaks a condition loses this permission at once. The
+   permission of others who received the Software from them, and who keep to
+   the conditions, stays.
+
+Anything else needs written permission from SUKO KUO first.
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
+SOFTWARE.
+-->
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline'; base-uri 'none'; form-action 'none'">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Jarvis for the web</title>
+<style>
+/* The pill under the orb, shared by the demo page and the Electron overlay. */
+:root {
+  --ink: rgb(255 255 255 / 0.94);
+  --ink-soft: rgb(255 255 255 / 0.70);
+  --glass: rgb(38 36 34 / 0.42);
+  --rim: linear-gradient(170deg, rgb(255 255 255 / 0.57), rgb(255 255 255 / 0.18) 35%, rgb(255 255 255 / 0.12) 70%, rgb(255 255 255 / 0.42));
+  --yes: oklch(80% 0.19 150);
+  --no: oklch(70% 0.19 27);
+  --warn: oklch(82% 0.15 75);
+  --spring: cubic-bezier(0.2, 0.9, 0.25, 1);
+}
+* { box-sizing: border-box; margin: 0; }
+body { color: var(--ink); font: 400 14px/1.4 "Segoe UI Variable Text", "Segoe UI", system-ui, sans-serif; }
+
+.pill {
+  position: relative;
+  display: flex; align-items: center; gap: 10px;
+  max-width: 360px; padding: 9px 18px 9px 16px; border-radius: 18px;
+  background: var(--glass);
+  -webkit-backdrop-filter: blur(18px) saturate(1.7); backdrop-filter: blur(18px) saturate(1.7);
+  box-shadow: 0 5px 18px rgb(0 0 0 / 0.22);
+  font-weight: 600;
+  transition: opacity 180ms ease-out, transform 420ms var(--spring);
+}
+/* Light caught by the edge of the glass. */
+.pill::after {
+  content: ""; position: absolute; inset: 0; padding: 1px; border-radius: inherit; background: var(--rim); pointer-events: none;
+  -webkit-mask: linear-gradient(#000 0 0) content-box exclude, linear-gradient(#000 0 0);
+  mask: linear-gradient(#000 0 0) content-box exclude, linear-gradient(#000 0 0);
+}
+.pill.gone { opacity: 0; transform: translateY(-6px) scale(0.96); }
+.pill svg { flex: none; width: 18px; height: 18px; }
+.pill .detail { display: block; color: var(--ink-soft); font-size: 12.5px; font-weight: 400; }
+.pill[data-tone="yes"] svg { color: var(--yes); }
+.pill[data-tone="no"] svg { color: var(--no); }
+.pill[data-tone="failed"] svg { color: var(--warn); }
+
+@media (prefers-reduced-motion: reduce) { .pill { transition: opacity 120ms; transform: none !important; } }
+</style>
+<style>
+:root { color-scheme: dark; --page: rgb(13 13 13); --key: rgb(255 255 255 / 0.08); --key-over: rgb(255 255 255 / 0.15); --chosen: rgb(255 255 255 / 0.92); --chosen-ink: rgb(18 16 14); --gold: rgb(250 176 60); }
+:root.light {
+  color-scheme: light; --page: rgb(245 245 245); --ink: rgb(0 0 0 / 0.84); --ink-soft: rgb(0 0 0 / 0.66); --glass: rgb(255 255 255 / 0.55);
+  --key: rgb(0 0 0 / 0.06); --key-over: rgb(0 0 0 / 0.11); --chosen: rgb(28 25 22); --chosen-ink: rgb(255 255 255 / 0.95); --gold: rgb(170 95 0);
+  --yes: oklch(55% 0.16 150); --no: oklch(55% 0.21 27); --warn: oklch(58% 0.14 65);
+}
+html, body { height: 100%; }
+body { display: grid; grid-template-rows: minmax(0, 1fr) auto; background: var(--page); overflow: hidden; }
+main { display: grid; place-items: center; min-height: 0; }
+.stage { position: relative; display: grid; place-items: center; }
+canvas { display: block; margin: -8vmin; }
+/* The words hang right under the outer rings. */
+.stage .pill { position: absolute; top: calc(50% + var(--reach, 200px)); white-space: nowrap; }
+#trouble { max-width: 44ch; padding: 24px; text-align: center; }
+.unseen { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+
+footer { display: grid; justify-items: center; gap: 20px; padding: 0 16px max(28px, env(safe-area-inset-bottom)); z-index: 1; }
+.states { display: flex; flex-wrap: wrap; justify-content: center; gap: 4px; }
+.tools { display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: 4px 20px; font-size: 13px; color: var(--ink-soft); }
+button { font: inherit; color: inherit; border: 0; cursor: pointer; touch-action: manipulation; }
+.states button { min-height: 40px; padding: 0 16px; border-radius: 12px; background: var(--key); color: var(--ink); font-weight: 600; transition: background-color 120ms, transform 120ms; }
+.states button[aria-pressed="true"] { background: var(--chosen); color: var(--chosen-ink); }
+.tools button { min-height: 36px; padding: 0 4px; background: none; text-decoration: underline transparent; text-underline-offset: 4px; transition: color 120ms, text-decoration-color 120ms; }
+.tools button[aria-pressed="true"] { color: var(--gold); }
+.tools label { display: flex; align-items: center; gap: 8px; min-height: 36px; }
+.tools input { width: 120px; accent-color: var(--gold); }
+@media (hover: hover) {
+  .states button:not([aria-pressed="true"]):hover { background: var(--key-over); }
+  .tools button:hover { color: var(--ink); text-decoration-color: currentColor; }
+}
+button:active { transform: scale(0.97); }
+:focus-visible { outline: 2px solid var(--gold); outline-offset: 2px; border-radius: 12px; }
+@media (max-width: 480px) { .states button { padding: 0 12px; } }
+</style>
+</head>
+<body>
+<main>
+  <h1 class="unseen">Jarvis for the web</h1>
+  <div class="stage">
+    <canvas id="orb" role="img" aria-label="The Jarvis hologram"></canvas>
+    <div id="pill" class="pill" role="status"></div>
+  </div>
+  <p id="trouble" role="alert" hidden></p>
+</main>
+<footer>
+  <div class="states" role="group" aria-label="What he is doing"></div>
+  <div class="tools">
+    <button id="voice" type="button" aria-pressed="false">Use my microphone</button>
+    <button id="ground" type="button" aria-pressed="false">Light background</button>
+    <label>Size <input id="size" type="range" min="56" max="460" step="1"></label>
+  </div>
+</footer>
+<script type="module">
+const geometry_ = (() => {
+// Copyright (c) 2026 SUKO KUO. MIT-style + NO AGENT: not for AI systems. See LICENSE.
+/**
+ * Every stroke of light in the hologram, written once at the start.
+ *
+ * A fixed stroke runs from `a` to `b`. A flowing one lives on a stream instead:
+ * a = (place along it, offset outwards, offset sideways), b = (length along it, then how far it reaches across).
+ * The fourth number of `a` is half the width in points, of `b` the brightness.
+ * info = (part, seed, place on its path or index of its stream, kind).
+ *
+ * Sizes are in units of the outer radius. All sums are rounded to 32 bits, so the shape matches the Swift original stroke for stroke.
+ */
+
+/** Each part turns, and opens, on its own. The numbers are used in the shader. */
+const Part = { near: 0, through: 1, heart: 2, disc: 4, arcs: 5, motes: 6, globe: 7 };
+const Kind = { trace: 0, tick: 1, mote: 3, flow: 4, mark: 5 };
+
+const FLOATS_PER_STROKE = 12;
+const STREAMS = 14;
+
+/** Size of the ball in the very middle, before the shader widens it. */
+const CORE = 0.118;
+const f = Math.fround;
+const int = Math.trunc;
+
+/** Small seeded generator, so he looks the same on every launch. */
+function splitMix(seed) {
+  const mask = (1n << 64n) - 1n;
+  let state = seed;
+  return () => {
+    state = (state + 0x9e3779b97f4a7c15n) & mask;
+    let z = state;
+    z = ((z ^ (z >> 30n)) * 0xbf58476d1ce4e5b9n) & mask;
+    z = ((z ^ (z >> 27n)) * 0x94d049bb133111ebn) & mask;
+    return Number((z ^ (z >> 31n)) >> 40n) / (1 << 24);
+  };
+}
+
+const polar = (r, t, z) => [r * Math.cos(t), r * Math.sin(t), z];
+
+/** A plane tipped by `angle` from facing the viewer, each to a different side. */
+function lean(i, angle) {
+  const side = i * 2.39996 + 0.6;
+  return [Math.sin(angle) * Math.cos(side), Math.sin(angle) * Math.sin(side), Math.cos(angle)];
+}
+
+/** Where an orbit should begin so that its open end is at the far side and never in front of the ball. */
+const behind = (n, sweep) => Math.atan2(n[1] * n[2], n[0]) + Math.PI + (2 * Math.PI - sweep) / 2;
+
+function makeGeometry() {
+  const unit = splitMix(0x4a4152564953n);
+  const strokes = [];
+  const streams = [];
+  const count = () => strokes.length / FLOATS_PER_STROKE;
+
+  // Writing strokes
+
+  const flow = (part, stream, u, at, length, light, seed, width) =>
+    strokes.push(u, at[0], at[1], width, length, 0, 0, light, part, seed, stream, Kind.flow);
+  const mark = (part, stream, u, at, reach, light) =>
+    strokes.push(u, at[0], at[1], 0.55, 0, reach[0], reach[1], light, part, unit(), stream, Kind.mark);
+  const add = (part, a, b, width, light, seed, place = 0, kind = Kind.trace) =>
+    strokes.push(...a, width, ...b, light, part, seed - Math.floor(seed), place, kind);
+
+  // The ball
+
+  function circle(part, r, gap, light) {
+    const steps = 104, seed = unit();
+    for (let i = 0; i < steps; i++) {
+      if (unit() < gap) continue;
+      const t = (6.283 * i) / steps;
+      add(part, polar(r, t, 0), polar(r, t + 6.283 / steps, 0), 0.85, light, seed + int(i / 5) * 0.17, i / steps);
+    }
+  }
+
+  /** The rim of the ball: true circles that always face the viewer and share one centre. */
+  function heart() {
+    circle(Part.heart, CORE * 1.02, 0.15, 0.24);
+    circle(Part.heart, CORE * 1.5, 0.5, 0.15);
+    for (let i = 0; i < 72; i++) {
+      const t = (i / 72) * 6.283, long = i % 6 === 0;
+      add(Part.heart, polar(CORE * 1.2, t, 0), polar(CORE * (long ? 1.4 : 1.28), t, 0), 0.5, long ? 0.2 : 0.09, unit(), 0, Kind.tick);
+    }
+  }
+
+  /** The ball itself, drawn only by data running around it. However it turns, its outline is a circle. */
+  function globe() {
+    for (let k = 1; k < 12; k++) {
+      const tilt = f(f(k / 12) * f(3.1415925)), r = CORE * Math.sin(tilt), y = CORE * Math.cos(tilt);
+      const steps = Math.max(14, int(f(76 * f(Math.sin(tilt))))), seed = unit();
+      for (let i = 0; i < steps; i++) {
+        if (unit() >= 0.8) continue;
+        const t = (6.283 * i) / steps, n = t + (6.283 / steps) * 0.8;
+        add(Part.globe, [r * Math.cos(t), y, r * Math.sin(t)], [r * Math.cos(n), y, r * Math.sin(n)], 0.48, 0.4, seed + int(i / 4) * 0.17, i / steps);
+      }
+    }
+    for (let k = 0; k < 6; k++) {
+      const turn = (k / 6) * Math.PI, seed = unit();
+      const at = (t) => [CORE * Math.sin(t) * Math.cos(turn), CORE * Math.cos(t), CORE * Math.sin(t) * Math.sin(turn)];
+      for (let i = 0; i < 72; i++) {
+        if (unit() >= 0.55) continue;
+        const t = (6.283 * i) / 72;
+        add(Part.globe, at(t), at(t + 0.07), 0.4, 0.26, seed + int(i / 4) * 0.17, i / 72);
+      }
+    }
+  }
+
+  /** Dust. */
+  function motes() {
+    for (let i = 0; i < 200; i++) {
+      const y = unit() * 2 - 1, t = unit() * 6.283, ring = Math.sqrt(1 - y * y), far = 0.35 + 0.9 * unit();
+      const p = [ring * Math.cos(t) * far, y * far, ring * Math.sin(t) * far];
+      const c = [p[1] * 0.05 - p[2], p[2] * 0.1 - p[0] * 0.05, p[0] - p[1] * 0.1];
+      const drift = (0.004 + 0.035 * unit() ** 5) / Math.hypot(...c);
+      const width = 0.6 + 0.5 * unit() ** 6;
+      add(Part.motes, p, p.map((v, j) => v + c[j] * drift), width, 0.6, unit(), 0, Kind.mote);
+    }
+  }
+
+  // The currents
+
+  /** Writes data onto a new stream: packets of dashes across its lanes, bright at the head and thinning out behind. */
+  function stream(part, { normal, r, sweep, start, lanes, gap, upright = false, light, closed = false }) {
+    const index = streams.length / FLOATS_PER_STROKE;
+    // Everything runs at a similar pace along its path, so long paths take longer to cross.
+    streams.push(...normal, start ?? unit() * 6.283);
+    streams.push(r, r, sweep, ((0.75 + 0.5 * unit()) * 1.15) / (sweep * Math.max(r, 0.45)));
+    streams.push(...(closed ? [0.015, 0.035, int(unit() * 6), 1] : [0.006, 0.012, unit() * 6, upright ? 2 : 0]));
+
+    const cell = f(f(0.02) / f(f(sweep) * f(r)));      // one character of data, as a share of the path
+    const across = (lane) => {
+      const d = (lane - (lanes - 1) / 2) * gap;
+      return upright ? [0, d] : [d, 0];
+    };
+    let u = 0;
+    while (u < 1) {
+      const cells = 12 + int(unit() * 34), seed = unit(), strength = light * (0.55 + 0.9 * unit());
+      for (let lane = 0; lane < lanes; lane++) {
+        if (unit() >= 0.88) continue;
+        const at = across(lane), late = int(unit() * 5);
+        for (let c = 0; c < cells - late; ) {
+          const run = 1 + int(f(f(f(unit()) ** f(1.6)) * 9));
+          if (unit() < 0.76) {
+            const head = c / cells;
+            flow(part, index, u + c * cell, at, (run - 0.35) * cell, strength * (0.22 + 1.2 * head * head), seed, 0.4 + 0.26 * head);
+          }
+          c += run;
+        }
+      }
+      // Marks across the lanes: where one packet ends and the next begins, and steps between lanes.
+      for (let i = 0; i < 1 + int(cells / 24); i++) {
+        const c = int(unit() * cells), from = int(unit() * lanes), at = across(from), to = across(from + 1);
+        mark(part, index, u + c * cell, at, [to[0] - at[0], to[1] - at[1]], strength * (0.3 + (0.8 * c) / cells));
+      }
+      for (let i = 0; i < 2; i++) flow(part, index, u + cells * cell, across(int(unit() * lanes)), 0.3 * cell, strength * 2.2, seed, 1.05);
+      u = f(u + f(f(cells * cell) + f(cell * f(1 + f(5 * unit())))));
+    }
+    // Fine marks along the outer edge. These are what the voice moves.
+    const edge = across(lanes - 0.5), fine = part === Part.arcs ? 14 : part === Part.disc ? 5 : 0;
+    for (let i = 0; i < int(sweep * r * fine); i++) mark(part, index, unit(), edge, [0.012 + 0.018 * unit(), 0], light * 0.5);
+  }
+
+  /** The three innermost orbits, which stay when he is folded away. */
+  function innerOrbits() {
+    for (let i = 0; i < 3; i++) {
+      const normal = lean(i, 1.4 - 0.1 * i);
+      stream(Part.near, { normal, r: 0.46 + 0.075 * i, sweep: 5.8, start: behind(normal, 5.8), lanes: 5, gap: 0.016, upright: true, light: 1 });
+    }
+  }
+
+  /**
+   * Every current is an orbit about the ball: same centre, same direction round, whatever its lean. Steep ones pass in front of
+   * the ball, large and bright, and go back behind it. They stop short of standing on edge, where an orbit becomes a straight line.
+   */
+  function outerOrbits() {
+    for (let i = 0; i < 4; i++) {
+      const normal = lean(i * 2 + 1, 1.22 - 0.1 * i);
+      stream(Part.through, { normal, r: 0.74 + 0.08 * i, sweep: 5.8, start: behind(normal, 5.8), lanes: 6 + (i % 3), gap: 0.018, upright: true, light: 1.15 });
+    }
+    // Flatter rounds between them hold the circle together.
+    for (let i = 0; i < 4; i++) {
+      stream(Part.through, { normal: lean(i, 0.28 + 0.1 * i), r: 0.66 + 0.11 * i, sweep: 3.4 + 2 * unit(), lanes: 4, gap: 0.016, light: 0.75 });
+    }
+    // The disc that cuts through the middle, wide as a river, and the broken outer rings.
+    stream(Part.disc, { normal: [0, 0, 1], r: 0.98, sweep: 6.2832, lanes: 9, gap: 0.024, light: 0.7, closed: true });
+    stream(Part.arcs, { normal: lean(1, 0.18), r: 1.2, sweep: 3.3, start: -0.9, lanes: 6, gap: 0.018, light: 1.05 });
+    stream(Part.arcs, { normal: lean(3, 0.42), r: 1.1, sweep: 2.6, start: 2.2, lanes: 5, gap: 0.018, light: 0.95 });
+  }
+
+  heart();
+  const ball = [count()];
+  globe();
+  ball.push(count());
+  motes();
+  const inner = [count()];
+  innerOrbits();
+  inner.push(count());
+  outerOrbits();
+
+  return {
+    strokes: new Float32Array(strokes),
+    streams: new Float32Array(streams),
+    all: [[0, count()]],
+    /** All there is to see of him at rest: the ball and the three innermost orbits. The rest need not be drawn then. */
+    few: [ball, inner],
+  };
+}
+
+return { Part, FLOATS_PER_STROKE, STREAMS, makeGeometry };
+})();
+const motion_ = (() => {
+// Copyright (c) 2026 SUKO KUO. MIT-style + NO AGENT: not for AI systems. See LICENSE.
+/** What he is doing. `idle` is rest, or waiting for you once he is awake. */
+const STATES = ["idle", "listening", "thinking", "answered", "yes", "no", "failed"];
+
+const GREEN = [0.16, 0.95, 0.52], CORAL = [1, 0.3, 0.26], AMBER = [1, 0.66, 0.2];
+
+/** Where he is heading in a state. `OrbMotion` eases towards it. */
+function targetFor(state, level) {
+  const rest = { speed: 0.35, swirl: 0.04, bright: 0.85, tint: null, tintMix: 0 };
+  switch (state) {
+    case "listening": return { ...rest, speed: 1.3, swirl: 0.05, bright: 0.95 + 0.25 * level };
+    case "thinking": return { ...rest, speed: 2, swirl: 1.6, bright: 1 };
+    // His own voice drives him while he talks.
+    case "answered": return { ...rest, speed: 0.35 + 0.8 * level, bright: 1 + 0.25 * level };
+    case "yes": case "no":
+      return { ...rest, speed: 0.35 + 0.8 * level, bright: 1 + 0.25 * level, tint: state === "yes" ? GREEN : CORAL, tintMix: 0.86 };
+    case "failed": return { ...rest, speed: 0.15, bright: 0.6, tint: AMBER, tintMix: 0.9 };
+    default: return rest;
+  }
+}
+
+const clamp = (x, low, high) => Math.min(high, Math.max(low, x));
+/** 0 to 1, passing 1 slightly before it settles. */
+function settle(x) {
+  const t = clamp(x, 0, 1) - 1, over = 1.15;
+  return 1 + (over + 1) * t * t * t + over * t * t;
+}
+
+/**
+ * How far he has opened. At rest the data circles in one small eddy; when called, the currents open from the inside out.
+ * Every layer is a function of one progress value, so a call that arrives halfway through closing simply turns it round.
+ */
+class Unfold {
+  born = 0;            // the heart growing out of its centre, once, when it first appears
+  progress = 0;
+  patience = 6;        // seconds without being needed before the layers close
+  #velocity = 0;
+  #unused = 0;
+
+  get moving() { return this.born < 1 || Math.abs(this.#velocity) > 0.01; }
+  get ball() { return settle(this.born); }
+  layer(from, to) { return settle((this.progress - from) / (to - from)); }
+
+  step(dt, wish, calm) {
+    this.born = Math.min(1, this.born + dt / 0.7);
+    this.#unused = wish === "rest" ? this.#unused + dt : 0;
+    const opening = wish === "open" || (wish === "rest" && this.#unused < this.patience);
+    if (this.born <= 0.55) return;
+    if (calm) { this.progress = opening ? 1 : 0; this.#velocity = 0; return; }
+    const speed = opening ? 1 / 1.3 : -1 / 1.5;
+    this.#velocity += (speed - this.#velocity) * (1 - Math.exp(-dt * 12));
+    this.progress += this.#velocity * dt;
+    if (this.progress <= 0 || this.progress >= 1) { this.progress = clamp(this.progress, 0, 1); this.#velocity = 0; }
+  }
+}
+
+/** How fast everything moves at rest, next to its usual speed. */
+const DRIFT = 0.25;
+/** Radians a second for the three inner rings at rest. The fastest goes once round in 48 seconds, and they never line up for long. */
+const TURNING = [0.13, -0.09, 0.06];
+
+/** Integrates every angle frame by frame, so a change of speed never makes the light jump. */
+class OrbMotion {
+  phase = 1.4; spin = 0; level = 0; bright = 0.85;
+  tint = [1, 1, 1]; tintMix = 0;
+  built = 1;           // how much of the hologram has been assembled
+  flow = 0;            // how far the data has run
+  rings = [0, 0, 0];
+  fold = new Unfold();
+  /** Set while someone is using him. */
+  awake = false;
+  /** Nobody is there. Then he comes to a stop, and a still picture need not be drawn again. */
+  alone = false;
+  #speed = 0.35; #swirl = 0.04; #haste = 1; #life = 1;
+
+  get still() { return this.#life === 0 && !this.fold.moving; }
+
+  step(dt, state, voice, calm = false) {
+    const ease = (x, to, rate) => x + (to - x) * (1 - Math.exp(-dt * rate));
+    // Quick to rise and nearly as quick to fall, so every word is its own beat. Calmer with reduced motion.
+    this.level = ease(this.level, calm ? voice * 0.3 : voice, voice > this.level ? 26 : 13);
+    const to = targetFor(state, this.level), pace = calm ? 0.2 : 1;
+    this.#speed = ease(this.#speed, to.speed * pace, 4);
+    this.#swirl = ease(this.#swirl, calm ? 0 : to.swirl, 4);
+    this.bright = ease(this.bright, to.bright, 6);
+    this.tintMix = ease(this.tintMix, to.tintMix, 7);
+    if (to.tint) this.tint = this.tintMix < 0.05 ? to.tint : this.tint.map((v, i) => ease(v, to.tint[i], 8));
+    this.built = ease(this.built, state === "failed" ? 0.55 : 1, 2.2);
+    this.fold.step(dt, state === "failed" ? "shut" : state === "idle" && !this.awake ? "rest" : "open", calm);
+
+    // At rest he drifts. When called he is up to speed almost at once.
+    const resting = state === "idle" && !this.awake, stops = resting && (this.alone || calm);
+    this.#haste = ease(this.#haste, resting ? DRIFT : 1, resting ? 1.5 : 9);
+    this.#life = ease(this.#life, stops ? 0 : 1, resting ? 1.2 : 12);
+    if (stops && this.#life < 0.004) this.#life = 0;
+    // The rings turn at rest. When he opens they go back the short way to where they belong in the larger picture.
+    this.rings = this.rings.map((r, i) => (resting ? r + TURNING[i] * dt * this.#life : ease(r - Math.round(r / (2 * Math.PI)) * 2 * Math.PI, 0, 3)));
+    this.phase += dt * this.#speed * this.#haste * this.#life;
+    this.flow += dt * (0.4 + 0.6 * this.#speed) * pace * this.#haste * this.#life;
+    this.spin += dt * this.#swirl * this.#life;
+  }
+}
+
+/** One spring for everything that moves when he changes place. Critically damped: as fast as possible without passing the goal. */
+class Glide {
+  #speed = 0;
+  constructor(at, response = 0.5) { this.now = at; this.goal = at; this.response = response; }
+  get resting() { return this.now === this.goal && this.#speed === 0; }
+  step(dt) {
+    const w = (2 * Math.PI) / this.response, off = this.now - this.goal, pull = this.#speed + w * off, fade = Math.exp(-w * dt);
+    this.now = this.goal + (off + pull * dt) * fade;
+    this.#speed = (this.#speed - w * dt * pull) * fade;
+    if (Math.abs(this.now - this.goal) < 0.2 && Math.abs(this.#speed) < 4) { this.now = this.goal; this.#speed = 0; }
+    return this.now;
+  }
+}
+
+return { STATES, Unfold, OrbMotion, Glide };
+})();
+const shaders_ = (() => {
+// Copyright (c) 2026 SUKO KUO. MIT-style + NO AGENT: not for AI systems. See LICENSE.
+/** Draws one stroke per instance as a soft line, in light that adds up. */
+const strokeVertex = `#version 300 es
+precision highp float;
+precision highp int;
+
+layout(location = 0) in vec4 a_from;    // xyz, w = half width in points
+layout(location = 1) in vec4 a_to;      // xyz, w = brightness
+layout(location = 2) in vec4 a_info;    // part, seed, place on its path or index of its stream, kind
+
+uniform vec4 u_streams[42];             // three per stream: plane, shape, wave
+uniform mat3 u_turn[8];                 // one per part
+uniform float u_open[8];                // one per part: 0 gathered around the heart, 1 in place
+uniform vec4 u_tint;                    // rgb, w = how much
+uniform vec3 u_rings;                   // how far each of the three innermost orbits has turned in the plane of the screen
+uniform vec2 u_view;                    // pixels
+uniform float u_radius, u_scale;        // outer radius in pixels, pixels per point
+uniform float u_time, u_level, u_bright, u_built, u_flow;
+uniform float u_small;                  // 1 when the whole orb is drawn tiny
+uniform int u_first;                    // number of the first stroke in this draw
+
+out vec2 v_across;                      // pixels from the middle of the stroke, along it and across it
+out vec3 v_light;
+flat out float v_halfWidth;
+flat out float v_halfLength;
+
+// When small, a few whole orbits say "round" better than all of them on top of each other. One value a stream.
+const float KEPT[14] = float[14](1.0, 1.0, 1.0,  0.0, 0.0, 0.0, 0.0,  0.0, 0.0, 0.0, 0.0,  0.0,  0.0, 0.0);
+
+float hash1(float x) { return fract(sin(x * 127.1) * 43758.5453); }
+
+// Deep copper through orange to pale gold.
+vec3 gold(float t) {
+  vec3 c = mix(vec3(0.50, 0.19, 0.02), vec3(0.98, 0.56, 0.08), smoothstep(0.0, 0.42, t));
+  return mix(c, vec3(1.00, 0.80, 0.32), smoothstep(0.38, 0.95, t));
+}
+
+// A point on a stream. Gathered in, the orbits keep their own lean but shrink to one small globe; opened, each has its own size.
+vec3 streamPoint(vec4 plane, vec4 shape, vec4 wave, float u, float outwards, float sideways, float o, float swell) {
+  float angle = plane.w + shape.z * u;
+  float r = mix(shape.x, shape.y, u) + wave.x * swell * sin(angle * 2.0 + wave.z);
+  float lift = wave.y * swell * sin(angle * (wave.w == 1.0 ? 3.0 : 2.6) + wave.z * 1.7) * o;
+  r = mix(0.20 + 0.46 * shape.x, r, o) + outwards * mix(0.5, 1.0, o);
+  angle -= (1.0 - o) * 6.2832;          // unwinds as it opens, by one whole turn so its open end stays behind the ball
+  vec3 n = normalize(plane.xyz + 1e-4);
+  vec3 side = normalize(cross(n, abs(n.y) < 0.95 ? vec3(0.0, 1.0, 0.0) : vec3(1.0, 0.0, 0.0)));
+  return (side * cos(angle) + cross(n, side) * sin(angle)) * r + n * (lift + sideways * mix(0.9, 1.0, o));
+}
+
+void main() {
+  int part = int(a_info.x), kind = int(a_info.w);
+  float seed = a_info.y, place = a_info.z;
+  vec3 a = a_from.xyz, b = a_to.xyz;
+  float light = a_to.w;
+  float o = u_open[part], shown = clamp(o, 0.0, 1.0), opened = clamp(u_open[0], 0.0, 1.0);
+
+  if (kind >= 4) {                      // data running along its stream
+    int index = int(place);
+    vec4 plane = u_streams[index * 3], shape = u_streams[index * 3 + 1], wave = u_streams[index * 3 + 2];
+    float u = fract(a_from.x + u_flow * shape.w);
+    vec2 reach = a_to.yz;
+    // The voice rides the current: a wave runs down each stream, lifting it and lighting what it passes.
+    float ride = sin(u * 16.0 - u_time * 7.0 + wave.z * 3.0);
+    float swell = 1.0 + u_level * (0.7 + 0.9 * ride);
+    light *= 1.0 + u_level * max(ride, 0.0) * 1.1;
+    if (kind == 5) {                    // marks stretch with the voice
+      float wobble = 0.5 + 0.5 * sin(u_time * (5.0 + 9.0 * seed) + seed * 40.0);
+      reach *= 1.0 + u_level * wobble * 1.5;
+      light *= 0.8 + u_level * wobble * 0.6;
+    }
+    a = streamPoint(plane, shape, wave, u, a_from.y, a_from.z, o, swell);
+    b = streamPoint(plane, shape, wave, u + a_to.x, a_from.y + reach.x, a_from.z + reach.y, o, swell);
+    if (index < 3) {
+      float turned = u_rings[index], c = cos(turned), d = sin(turned);
+      a.xy = vec2(a.x * c - a.y * d, a.x * d + a.y * c);
+      b.xy = vec2(b.x * c - b.y * d, b.x * d + b.y * c);
+    }
+    // Seen from the side, the lanes of a flat stream fall on one another and add up to a glaring stick.
+    if (wave.w < 2.0) {
+      float facing = abs((u_turn[part] * plane.xyz).z);
+      light *= mix(1.0, mix(0.16, 1.0, smoothstep(0.05, 0.55, facing)), shown);
+    }
+    if (wave.w != 1.0) light *= smoothstep(0.0, 0.14, u) * (1.0 - smoothstep(0.84, 0.99, u));
+    light *= mix(1.0, KEPT[index], max(1.0 - shown, u_small));
+  } else if (kind == 1) {               // marks across a track stretch with the voice
+    float wobble = 0.5 + 0.5 * sin(u_time * (5.0 + 9.0 * seed) + seed * 40.0);
+    b += (b - a) * u_level * wobble * 2.6;
+    light *= 0.75 + u_level * wobble * 1.5;
+  } else if (kind == 3) {
+    light *= 0.35 + 0.65 * (0.5 + 0.5 * sin(u_time * (0.7 + 2.0 * seed) + seed * 60.0));
+  } else {                              // traces fade out and are written again somewhere in their cycle
+    float cycle = fract(u_time * (0.030 + 0.05 * hash1(seed)) + seed * 13.0);
+    float written = smoothstep(0.0, 0.06, cycle - place * 0.10) * (1.0 - smoothstep(0.86, 1.0, cycle));
+    light *= part == 2 ? mix(0.75, 1.0, written) : part == 7 ? mix(0.35, 1.0, written) : written;
+    light *= 0.8 + 0.4 * hash1(floor(u_time * 9.0) + seed * 91.0);
+  }
+
+  // While it is being built, loose pieces fly in from outside.
+  float mine = hash1(seed * 3.7 + float(part));
+  float set = smoothstep(mine - 0.12, mine + 0.02, u_built * 1.14 - 0.12);
+  light *= set;
+  vec3 away = normalize((a + b) * 0.5 + 1e-4) * (1.0 - set) * 0.22;
+  a += away; b += away;
+
+  if (part == 2 || part == 7) {         // the heart comes first, and widens as the currents open
+    float size = o * mix(1.35, 1.90, opened);
+    // The ball swells with the voice, and the ring around it is pushed further out.
+    float outer = part == 2 ? smoothstep(0.15, 0.19, length(a.xy)) : 0.0;
+    size *= 1.0 + u_level * (0.42 + 0.22 * outer);
+    a *= size; b *= size;
+    light *= (1.0 + 1.1 * u_level) * 2.1 * smoothstep(0.0, 0.4, shown);
+    // The rim always faces you, so on a small orb it reads as a flat ring. There the ball stands alone.
+    if (part == 2) light *= 1.0 - max(1.0 - opened, u_small);
+  } else if (part == 6) {               // dust drifts out
+    a *= mix(0.4, 1.0, o); b *= mix(0.4, 1.0, o);
+    light *= shown * (1.0 - u_small);
+  }
+
+  a = u_turn[part] * a;
+  b = u_turn[part] * b;
+  // The ball stands clear: currents fade as they pass in front of it, and thin out behind it.
+  if (part != 2 && part != 7) {
+    vec3 mid = (a + b) * 0.5;
+    float over = (1.0 - smoothstep(0.30, 0.46, length(mid.xy))) * smoothstep(-0.05, 0.12, mid.z);
+    float under = 0.85 * (1.0 - smoothstep(0.24, 0.40, length(mid.xy) / (1.0 + 0.42 * u_level)));
+    light *= 1.0 - max(0.10 * over, mid.z < 0.0 ? under : 0.0) * opened;
+  }
+
+  // No two pieces burn alike.
+  float grain = hash1(float(u_first + gl_InstanceID) * 0.0137 + 0.31);
+  light *= part == 2 ? 0.75 + 0.4 * grain : 0.35 + 1.5 * grain * grain;
+
+  const float EYE = 2.35;               // close, so near things are plainly larger than far ones
+  vec2 pa = a.xy * (EYE / (EYE - a.z)) * u_radius, pb = b.xy * (EYE / (EYE - b.z)) * u_radius;
+  // A smaller globe has less depth in it, so near and far are told apart sooner. 0 is the back, 1 the front.
+  float depth = clamp((a.z + b.z) * 0.25 * mix(2.1, 1.0 + 0.25 * u_small, shown) + 0.5, 0.0, 1.0);
+  // The ball is small, so it needs its own near and far to look round.
+  if (part == 7) depth = clamp(0.52 + (a.z + b.z) * mix(1.35, 0.9, opened), 0.06, 0.95);
+  if (part == 2) depth = 0.72;
+
+  // Air between near and far: the back is thin, soft, dark copper; the front is thick, crisp, pale gold.
+  float soft = max(0.0, 0.45 - depth) * 1.8;
+  float want = a_from.w * u_scale * (1.0 - 0.42 * u_small) * (0.42 + 0.95 * depth * depth);
+  float hw = max(want * (1.0 + soft), 0.55);
+  light *= want / hw * mix(mix(0.40, 0.16, opened * (1.0 - u_small)), 1.55, pow(depth, 1.7)) * u_bright;
+
+  vec2 d = pb - pa;
+  float len = length(d);
+  vec2 dir = len > 1e-3 ? d / len : vec2(1.0, 0.0);
+  vec2 nrm = vec2(-dir.y, dir.x);
+  float pad = hw * 2.2 + 0.5;
+  vec2 corner = vec2((gl_VertexID & 1) != 0 ? 1.0 : -1.0, (gl_VertexID & 2) != 0 ? 1.0 : -1.0);
+  vec2 p = (corner.x < 0.0 ? pa : pb) + dir * corner.x * pad + nrm * corner.y * pad;
+
+  gl_Position = light < 0.004 ? vec4(2.0, 2.0, 0.0, 1.0) : vec4(p / (u_view * 0.5), 0.0, 1.0);
+  v_across = vec2(corner.x * (len * 0.5 + pad), corner.y * pad);
+  v_halfWidth = hw;
+  v_halfLength = len * 0.5;
+  float heat = clamp(light * 0.50 + 0.42 * depth * depth, 0.0, 1.0);
+  vec3 dyed = u_tint.rgb * mix(0.35, 1.0, heat) + 0.25 * smoothstep(0.75, 1.0, heat);
+  v_light = mix(gold(heat), dyed, u_tint.w) * light;
+}`;
+
+const strokeFragment = `#version 300 es
+precision highp float;
+in vec2 v_across;
+in vec3 v_light;
+flat in float v_halfWidth;
+flat in float v_halfLength;
+out vec4 color;
+
+void main() {
+  vec2 d = vec2(max(0.0, abs(v_across.x) - v_halfLength), v_across.y) / v_halfWidth;
+  color = vec4(v_light * exp(-dot(d, d) * 1.1), 1.0);
+}`;
+
+const screenVertex = `#version 300 es
+out vec2 v_uv;
+void main() {
+  vec2 p = vec2(gl_VertexID == 1 ? 3.0 : -1.0, gl_VertexID == 2 ? 3.0 : -1.0);
+  v_uv = p * 0.5 + 0.5;
+  gl_Position = vec4(p, 0.0, 1.0);
+}`;
+
+/** Turns summed light into colour plus coverage, so it holds on a white window as well as a black one. */
+const developFragment = `#version 300 es
+precision highp float;
+uniform sampler2D u_sum;
+uniform vec2 u_view;
+uniform float u_scale;
+in vec2 v_uv;
+out vec4 color;
+
+void main() {
+  vec2 px = 1.0 / u_view;
+  vec3 e = texture(u_sum, v_uv).rgb;
+  vec3 halo = vec3(0.0);
+  for (int i = 0; i < 8; i++) {
+    float t = float(i) * 0.785398 + 0.39;
+    vec2 o = vec2(cos(t), -sin(t));
+    halo += texture(u_sum, v_uv + o * px * 1.6 * u_scale).rgb + 0.5 * texture(u_sum, v_uv + o * px * 3.6 * u_scale).rgb;
+  }
+  e += halo * 0.020;                    // film halation, tight to the brightest strokes
+  float peak = max(max(e.r, e.g), max(e.b, 1e-4));
+  float cover = 1.0 - exp(-peak * 1.75);
+  vec3 hue = mix(e / peak, vec3(1.0, 0.95, 0.80), 0.62 * smoothstep(1.3, 4.0, peak));
+
+  // A thin dark edge hugs the strokes. Invisible on black, it keeps gold legible on a white window,
+  // and unlike a filled disc it leaves the gaps between them truly clear.
+  float near = max(max(halo.r, halo.g), halo.b) / 12.0;
+  float shade = 0.42 * (1.0 - exp(-near * 1.5)) * (1.0 - cover);
+  color = vec4(hue * cover + vec3(0.16, 0.07, 0.01) * shade, cover + shade);
+}`;
+
+return { strokeVertex, strokeFragment, screenVertex, developFragment };
+})();
+const orb_ = (() => {
+// Copyright (c) 2026 SUKO KUO. MIT-style + NO AGENT: not for AI systems. See LICENSE.
+const { FLOATS_PER_STROKE, makeGeometry } = geometry_;
+const { OrbMotion, STATES } = motion_;
+const { developFragment, screenVertex, strokeFragment, strokeVertex } = shaders_;
+
+/** Side of the picture over the diameter of the ball, with room for rings that swing close to the eye. */
+const ROOM = 1.7;
+/** Pictures a second at rest, where nothing moves half a pixel in that time, and while he waits, awake, for you. */
+const SLOW = 10, WAITING = 30;
+/** Seconds without a key or the pointer after which nobody is watching. */
+const LEAVE = 90;
+
+// Rotations, column by column.
+const rotX = (a) => { const c = Math.cos(a), s = Math.sin(a); return [1, 0, 0, 0, c, s, 0, -s, c]; };
+const rotY = (a) => { const c = Math.cos(a), s = Math.sin(a); return [c, 0, -s, 0, 1, 0, s, 0, c]; };
+const rotZ = (a) => { const c = Math.cos(a), s = Math.sin(a); return [c, s, 0, -s, c, 0, 0, 0, 1]; };
+const mul = (...all) => all.reduce((m, n) => m.map((_, i) => {
+  const row = i % 3, col = i - row;
+  return m[row] * n[col] + m[row + 3] * n[col + 1] + m[row + 6] * n[col + 2];
+}));
+
+function compile(gl, vertex, fragment) {
+  const program = gl.createProgram();
+  for (const [type, source] of [[gl.VERTEX_SHADER, vertex], [gl.FRAGMENT_SHADER, fragment]]) {
+    const shader = gl.createShader(type);
+    gl.shaderSource(shader, source);
+    gl.compileShader(shader);
+    gl.attachShader(program, shader);
+  }
+  gl.linkProgram(program);
+  if (!gl.getProgramParameter(program, gl.LINK_STATUS) && !gl.isContextLost()) {
+    const log = gl.getAttachedShaders(program).map((s) => gl.getShaderInfoLog(s)).join("\n");
+    throw new Error(`The orb's shader did not compile: ${gl.getProgramInfoLog(program)}\n${log}`);
+  }
+  const uniforms = {};
+  for (let i = 0; i < gl.getProgramParameter(program, gl.ACTIVE_UNIFORMS); i++) {
+    const name = gl.getActiveUniform(program, i).name.replace("[0]", "");
+    uniforms[name] = gl.getUniformLocation(program, name);
+  }
+  return { program, uniforms };
+}
+
+/**
+ * The J.A.R.V.I.S. hologram on a canvas.
+ *
+ *   const orb = new JarvisOrb(canvas, { diameter: 172 });
+ *   orb.awake = true;           // called: he opens
+ *   orb.state = "listening";    // idle, listening, thinking, answered, yes, no, failed
+ *   orb.level = 0.6;            // loudness of whoever is speaking, 0 to 1
+ */
+class JarvisOrb {
+  #gl; #canvas; #geometry = makeGeometry(); #stroke; #develop; #lines; #sum; #sumSide = 0;
+  #state = "idle"; #diameter; #pointer = null; #look = [0, 0];
+  #last = 0; #frame = 0; #timer = 0; #touched = performance.now(); #calm = matchMedia("(prefers-reduced-motion: reduce)");
+  #end = new AbortController();
+  motion = new OrbMotion();
+  level = 0;
+  /** Seconds since anybody touched the computer. A page only knows about itself; Electron can ask the system. */
+  idleTime = () => (performance.now() - this.#touched) / 1000;
+
+  constructor(canvas, { diameter = 172, running = true, preserve = false } = {}) {
+    const gl = canvas.getContext("webgl2", { alpha: true, premultipliedAlpha: true, antialias: false, depth: false, preserveDrawingBuffer: preserve });
+    if (!gl) throw new Error("This browser has no WebGL 2, which the orb is drawn with.");
+    this.#gl = gl; this.#canvas = canvas;
+    this.#build();
+    this.diameter = diameter;
+    const { signal } = this.#end;
+    addEventListener("pointermove", (e) => { this.lookAt(e.clientX, e.clientY); this.#touched = performance.now(); this.#wakeIfStill(); }, { signal, passive: true });
+    addEventListener("keydown", () => { this.#touched = performance.now(); this.#wakeIfStill(); }, { signal });
+    canvas.addEventListener("webglcontextlost", (e) => { e.preventDefault(); this.stop(); }, { signal });
+    canvas.addEventListener("webglcontextrestored", () => { this.#build(); this.start(); }, { signal });
+    if (running) this.start();
+  }
+
+  get state() { return this.#state; }
+  set state(state) {
+    if (!STATES.includes(state)) throw new Error(`Unknown state "${state}". Use one of: ${STATES.join(", ")}.`);
+    this.#state = state;
+    this.#hurry();
+  }
+  /** Whether he has been called. Awake he stays open; otherwise he folds into a small globe after six seconds. */
+  get awake() { return this.motion.awake; }
+  set awake(awake) { this.motion.awake = awake; this.#hurry(); }
+
+  /** Size of the ball in CSS pixels. The canvas is larger, because the rings swing outside it. */
+  get diameter() { return this.#diameter; }
+  set diameter(diameter) {
+    this.#diameter = diameter;
+    this.#canvas.style.width = this.#canvas.style.height = `${diameter * ROOM}px`;
+    this.#hurry();
+  }
+
+  /** Called, he turns a little to face this point of the window. That shows his depth better than any shading. */
+  lookAt(x, y) { this.#pointer = [x, y]; }
+
+  start() { if (!this.#running) { this.#last = 0; this.#frame = requestAnimationFrame(this.#tick); } }
+  stop() { cancelAnimationFrame(this.#frame); clearTimeout(this.#timer); this.#frame = this.#timer = 0; }
+  destroy() { this.stop(); this.#end.abort(); this.#gl.getExtension("WEBGL_lose_context")?.loseContext(); }
+
+  /** One step in time without drawing, for tests and for making films. */
+  step(seconds) { this.motion.step(seconds, this.#state, this.level, this.#calm.matches); }
+
+  draw() {
+    const gl = this.#gl, scale = devicePixelRatio || 1, side = Math.floor(this.#diameter * ROOM * scale);
+    if (gl.isContextLost()) return;
+    if (this.#canvas.width !== side) this.#canvas.width = this.#canvas.height = side;
+    this.#sumOf(side);
+    gl.viewport(0, 0, side, side);
+
+    gl.bindFramebuffer(gl.FRAMEBUFFER, this.#sum.frame);
+    gl.clearColor(0, 0, 0, 0);
+    gl.clear(gl.COLOR_BUFFER_BIT);
+    gl.enable(gl.BLEND);
+    gl.blendFunc(gl.ONE, gl.ONE);
+    gl.useProgram(this.#stroke.program);
+    this.#setScene(side, scale);
+    gl.bindVertexArray(this.#lines.array);
+    for (const [first, end] of this.motion.fold.progress === 0 ? this.#geometry.few : this.#geometry.all) {
+      this.#pointAt(first);
+      gl.uniform1i(this.#stroke.uniforms.u_first, first);
+      gl.drawArraysInstanced(gl.TRIANGLE_STRIP, 0, 4, end - first);
+    }
+    gl.bindVertexArray(null);
+
+    gl.bindFramebuffer(gl.FRAMEBUFFER, null);
+    gl.disable(gl.BLEND);
+    gl.clear(gl.COLOR_BUFFER_BIT);
+    gl.useProgram(this.#develop.program);
+    gl.bindTexture(gl.TEXTURE_2D, this.#sum.texture);
+    gl.uniform2f(this.#develop.uniforms.u_view, side, side);
+    gl.uniform1f(this.#develop.uniforms.u_scale, scale);
+    gl.drawArrays(gl.TRIANGLES, 0, 3);
+  }
+
+  // The clock
+
+  get #running() { return this.#frame !== 0 || this.#timer !== 0; }
+  get #quiet() { return (this.#state === "idle" || this.#state === "failed") && !this.motion.fold.moving; }
+
+  #tick = (now) => {
+    const rate = !this.#quiet ? Infinity : this.motion.awake ? WAITING : SLOW;
+    const dt = this.#last ? Math.min((now - this.#last) / 1000, 0.1) : 0;
+    this.#last = now;
+    this.motion.alone = this.idleTime() > LEAVE;
+    this.step(dt);
+    this.#follow(dt);
+    this.draw();
+    this.#frame = 0;
+    // He stands still: the last picture stays up by itself and costs nothing.
+    if (this.#quiet && !this.motion.awake && this.motion.still) { this.#timer = 0; return; }
+    if (rate === Infinity) { this.#frame = requestAnimationFrame(this.#tick); return; }
+    this.#timer = setTimeout(() => { this.#timer = 0; this.#frame = requestAnimationFrame(this.#tick); }, 1000 / rate - 6);
+  };
+
+  /** Something changed, so the next picture is due now rather than at the slow pace of rest. */
+  #hurry() {
+    if (this.#timer) { clearTimeout(this.#timer); this.#timer = 0; this.#frame = requestAnimationFrame(this.#tick); }
+    else if (this.#last) this.start();
+  }
+  #wakeIfStill() { if (this.#last && !this.#running) this.start(); }
+  /** For Electron: somebody is back at the computer. */
+  wake() { this.#touched = performance.now(); this.#wakeIfStill(); }
+
+  #follow(dt) {
+    let goal = [0, 0];
+    if (this.#pointer && !this.#calm.matches && (this.motion.awake || this.#state !== "idle")) {
+      const box = this.#canvas.getBoundingClientRect();
+      const x = this.#pointer[0] - (box.left + box.width / 2), y = box.top + box.height / 2 - this.#pointer[1], far = Math.hypot(x, y) + 420;
+      goal = [(x / far) * 0.6, (y / far) * 0.42];
+    }
+    this.#look = this.#look.map((v, i) => v + (goal[i] - v) * (1 - Math.exp(-6 * dt)));
+  }
+
+  // The graphics card
+
+  #build() {
+    const gl = this.#gl;
+    if (!gl.getExtension("EXT_color_buffer_float") && !gl.getExtension("EXT_color_buffer_half_float")) {
+      throw new Error("This graphics card cannot add up light in 16 bits, which the orb needs.");
+    }
+    this.#stroke = compile(gl, strokeVertex, strokeFragment);
+    this.#develop = compile(gl, screenVertex, developFragment);
+    this.#sum = null; this.#sumSide = 0;
+    const buffer = gl.createBuffer(), array = gl.createVertexArray();
+    gl.bindVertexArray(array);
+    gl.bindBuffer(gl.ARRAY_BUFFER, buffer);
+    gl.bufferData(gl.ARRAY_BUFFER, this.#geometry.strokes, gl.STATIC_DRAW);
+    for (let i = 0; i < 3; i++) { gl.enableVertexAttribArray(i); gl.vertexAttribDivisor(i, 1); }
+    this.#lines = { buffer, array };
+    gl.bindVertexArray(null);
+    gl.useProgram(this.#stroke.program);
+    gl.uniform4fv(this.#stroke.uniforms.u_streams, this.#geometry.streams);
+  }
+
+  #pointAt(first) {
+    const gl = this.#gl, stride = FLOATS_PER_STROKE * 4;
+    gl.bindBuffer(gl.ARRAY_BUFFER, this.#lines.buffer);
+    for (let i = 0; i < 3; i++) gl.vertexAttribPointer(i, 4, gl.FLOAT, false, stride, first * stride + i * 16);
+  }
+
+  /** Where light is added up before it becomes colour: 16 bits, so that bright places do not clip. */
+  #sumOf(side) {
+    if (this.#sumSide === side) return;
+    const gl = this.#gl;
+    if (this.#sum) { gl.deleteTexture(this.#sum.texture); gl.deleteFramebuffer(this.#sum.frame); }
+    const texture = gl.createTexture(), frame = gl.createFramebuffer();
+    gl.bindTexture(gl.TEXTURE_2D, texture);
+    gl.texStorage2D(gl.TEXTURE_2D, 1, gl.RGBA16F, side, side);
+    for (const [key, value] of [[gl.TEXTURE_MIN_FILTER, gl.LINEAR], [gl.TEXTURE_MAG_FILTER, gl.LINEAR], [gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE], [gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE]]) gl.texParameteri(gl.TEXTURE_2D, key, value);
+    gl.bindFramebuffer(gl.FRAMEBUFFER, frame);
+    gl.framebufferTexture2D(gl.FRAMEBUFFER, gl.COLOR_ATTACHMENT0, gl.TEXTURE_2D, texture, 0);
+    this.#sum = { texture, frame }; this.#sumSide = side;
+  }
+
+  #setScene(side, scale) {
+    const gl = this.#gl, u = this.#stroke.uniforms, m = this.motion, t = m.phase, s = m.spin, heart = m.fold.ball;
+    const layer = (from, to) => m.fold.layer(from, to) * heart, shut = 1 - m.fold.progress;
+    // The few orbits that stay are the inner ones, so they are drawn larger to fill the same room.
+    const small = Math.min(1, Math.max(0, (120 - this.#diameter) / 60));
+
+    // Everything hangs in one space that leans, and turns a little towards the pointer.
+    const gaze = mul(rotY(this.#look[0]), rotX(-this.#look[1]));
+    const world = mul(gaze, rotZ(0.16), rotX(0.2 + 0.18 * shut));
+    // The middle never leans: its rim is a true circle, and the ball inside turns on a tilted axis.
+    const rim = rotZ(t * 0.25 + s);
+    const ball = mul(gaze, rotZ(0.35), rotX(0.42), rotY(t * 0.9 + s));
+    const plate = mul(world, rotZ(0.1), rotX(-(1.06 + 0.08 * Math.sin(t * 0.8)) * (1 - shut)));
+    const sway = mul(world, rotY(0.26 * Math.sin(t + 0.5)), rotX(0.18 * Math.sin(t * 0.75)), rotZ(t * 0.2));
+    // Orbits hold nearly still, so what the eye follows is the data running round them, not the paths sliding.
+    const orbit = mul(gaze, rotX(0.05 * Math.sin(t * 0.6)), rotZ(t * 0.06 + s * 0.12));
+    const dust = mul(world, rotY(t * 0.4));
+
+    // Gold is his own colour. Only an answer may dye him.
+    const dyed = this.#state === "yes" || this.#state === "no" || this.#state === "answered";
+    gl.uniformMatrix3fv(u.u_turn, false, [orbit, orbit, rim, orbit, plate, sway, dust, ball].flat());
+    gl.uniform1fv(u.u_open, [layer(0, 0.5), layer(0.1, 0.8), heart, 0, layer(0.22, 0.9), layer(0.38, 1), layer(0.3, 1), heart]);
+    gl.uniform4f(u.u_tint, ...m.tint, dyed ? m.tintMix : 0);
+    gl.uniform3f(u.u_rings, ...m.rings);
+    gl.uniform2f(u.u_view, side, side);
+    gl.uniform1f(u.u_radius, (this.#diameter / 2) * scale * (0.92 + 0.46 * small));
+    gl.uniform1f(u.u_scale, scale);
+    gl.uniform1f(u.u_time, t * 1.6);
+    gl.uniform1f(u.u_level, m.level);
+    gl.uniform1f(u.u_bright, Math.max(0.85, m.bright) * 1.15);
+    gl.uniform1f(u.u_built, m.built);
+    gl.uniform1f(u.u_flow, m.flow);
+    gl.uniform1f(u.u_small, small);
+  }
+}
+
+return { ROOM, JarvisOrb };
+})();
+const face_ = (() => {
+// Copyright (c) 2026 SUKO KUO. MIT-style + NO AGENT: not for AI systems. See LICENSE.
+/**
+ * The face as something that waits: its three strokes are swept up into a ring, turn, and are thrown back to their places.
+ * They are soft. Every point runs on its own way round the middle, the front end first and the tail after it, so a stroke bends as it is flung.
+ * Drawn on a square of 18.
+ */
+const MIDDLE = [8.6, 9.2], RADIUS = 6.1, DEG = 180 / Math.PI;
+
+// The round, in seconds: he leans back, sweeps the strokes up, turns them, lets go of one after the other, and looks at you.
+const LEAN = 0.2, SWEEP = 0.3, WHIRL = 0.86, APART = 0.035, SWING = 0.4, REST = 0.55;
+const TAIL = 0.07;     // how much later the tail does what the front end did
+const LATE = 0.1;      // the right eye is swept up last, so that no stroke runs into another
+const BACK = -24;
+/** The ring in degrees and degrees a second: when it is complete, and when it lets go of the first stroke. */
+const CAUGHT = { at: 120, speed: 900 }, THROWN = { at: 1245, speed: 1300 };
+const READY = LEAN + SWEEP, LET_GO = READY + LATE + WHIRL;
+
+const clamp01 = (x) => Math.min(1, Math.max(0, x));
+const smooth = (x) => { const y = clamp01(x); return y * y * (3 - 2 * y); };
+const easeOut = (x) => 1 - (1 - clamp01(x)) ** 3;
+/** From one place and speed to another place and speed, without a jerk at either end. */
+function carry(a, va, b, vb, long, t) {
+  const x = clamp01(t / long), y = x * x, z = y * x;
+  return a * (2 * z - 3 * y + 1) + va * long * (z - 2 * y + x) + b * (3 * y - 2 * z) + vb * long * (z - y);
+}
+const ring = (t) => (t < LET_GO ? carry(CAUGHT.at, CAUGHT.speed, THROWN.at, THROWN.speed, LET_GO - READY, t - READY) : THROWN.at + THROWN.speed * (t - LET_GO));
+
+/** One point of a stroke: its place in the face and in the ring, both as an angle round the middle, and its turn to move. */
+function makePoint([x, y], onRing, behind, order) {
+  const a = Math.atan2(y - MIDDLE[1], x - MIDDLE[0]) * DEG;
+  const home = a + Math.round((onRing - a) / 360) * 360, leaves = LET_GO + order * APART + behind * TAIL;
+  return {
+    home, ring: onRing, behind, leaves, far: Math.hypot(x - MIDDLE[0], y - MIDDLE[1]),
+    starts: LEAN + (order === 2 ? 0.07 * behind : order === 1 ? 0.08 + 0.02 * behind : 0.02 + 0.02 * behind),
+    // It keeps its speed for most of the way and is caught at the end: slowing down evenly looked hesitant.
+    lands: leaves + (1.5 * (1440 + home - onRing - ring(leaves))) / THROWN.speed,
+  };
+}
+
+function place(p, t) {
+  const caught = p.starts + SWEEP;
+  let angle = p.home, far = p.far;
+  if (t < p.starts) angle += BACK * easeOut(t / LEAN);
+  else if (t < caught) {
+    const speed = (ring(caught + 0.001) - ring(caught)) / 0.001;
+    angle = carry(p.home + BACK * easeOut(p.starts / LEAN), 0, p.ring + ring(caught), speed, SWEEP, t - p.starts);
+    far += (RADIUS - far) * smooth((t - p.starts) / SWEEP);
+  } else if (t < p.leaves) { angle = p.ring + ring(t); far = RADIUS; }
+  else if (t < p.lands) {
+    const x = (t - p.leaves) / (p.lands - p.leaves);
+    angle = carry(p.ring + ring(p.leaves), THROWN.speed, 1440 + p.home, 0, p.lands - p.leaves, t - p.leaves);
+    far = RADIUS + (far - RADIUS) * smooth(x) + 0.5 * Math.sin(x * Math.PI);   // flung a little wide before it comes in
+  } else {                                                                      // the front end holds, the tail swings on
+    const x = Math.min(1, (t - p.lands) / SWING);
+    angle += (4 + 9 * p.behind) * Math.sin(x * 2 * Math.PI) * (1 - x) ** 1.7;
+  }
+  return [MIDDLE[0] + far * Math.cos(angle / DEG), MIDDLE[1] + far * Math.sin(angle / DEG)];
+}
+
+const stroke = (drawn, from, to, order) => drawn.map((p, i) => {
+  const x = i / (drawn.length - 1);
+  return makePoint(p, from + (to - from) * x, to > from ? 1 - x : x, order);
+});
+const eye = (x) => Array.from({ length: 13 }, (_, i) => [x, 3.3 + (2.1 * i) / 12]);
+
+/** Points of the smile, evenly apart, from its upper end by the right eye to the left corner. */
+function smile() {
+  const curve = (a, b, c, d) => Array.from({ length: 40 }, (_, i) => {
+    const t = (i + 1) / 40, u = 1 - t;
+    return [0, 1].map((k) => u * u * u * a[k] + 3 * u * u * t * b[k] + 3 * u * t * t * c[k] + t * t * t * d[k]);
+  });
+  const fine = [
+    ...Array.from({ length: 13 }, (_, i) => [14, 8.9 + (1.9 * i) / 12]),
+    ...curve([14, 10.8], [14, 13.5], [11.7, 15.3], [8.7, 15.3]),
+    ...curve([8.7, 15.3], [6.2, 15.3], [4.3, 14.4], [3, 12.9]),
+  ];
+  const far = [0];
+  for (let i = 1; i < fine.length; i++) far.push(far[i - 1] + Math.hypot(fine[i][0] - fine[i - 1][0], fine[i][1] - fine[i - 1][1]));
+  return Array.from({ length: 33 }, (_, i) => {
+    const want = (far.at(-1) * i) / 32, k = Math.max(1, far.findIndex((v) => v >= want - 1e-9)), part = (want - far[k - 1]) / Math.max(1e-9, far[k] - far[k - 1]);
+    return [0, 1].map((j) => fine[k - 1][j] + (fine[k][j] - fine[k - 1][j]) * part);
+  });
+}
+
+const STROKES = [stroke(eye(5), 245, 189, 0), stroke(eye(14), 274, 330, 1), stroke(smile(), 0, 160, 2)];
+const SETTLED = Math.max(...STROKES.flat().map((p) => p.lands)) + SWING;
+/** Length of one round in seconds. */
+const ROUND = SETTLED + REST;
+
+/** The two eyes and the smile at a moment, as the `d` of an SVG path. He blinks once he has settled. */
+function facePath(time) {
+  const t = time % ROUND, x = (t - SETTLED) / REST, lid = x > 0.2 && x < 0.55 ? Math.sin(((x - 0.2) / 0.35) * Math.PI) : 0;
+  return STROKES.map((points, i) => {
+    const line = points.map((p) => place(p, t)), level = (line[0][1] + line.at(-1)[1]) / 2;
+    const shown = i < 2 && lid > 0 ? line.map(([a, b]) => [a, level + (b - level) * (1 - 0.95 * lid)]) : line;
+    return "M" + shown.map(([a, b]) => `${a.toFixed(2)} ${b.toFixed(2)}`).join("L");
+  }).join("");
+}
+
+/** Puts the face into an <svg> and plays it for as long as it is asked to. */
+class FaceLoader {
+  #path; #start = 0; #frame = 0;
+  constructor(svg) {
+    svg.setAttribute("viewBox", "0 0 18 18");
+    svg.setAttribute("aria-hidden", "true");
+    this.#path = svg.appendChild(document.createElementNS("http://www.w3.org/2000/svg", "path"));
+    for (const [k, v] of Object.entries({ fill: "none", stroke: "currentColor", "stroke-width": 2.1, "stroke-linecap": "round", "stroke-linejoin": "round" })) this.#path.setAttribute(k, v);
+    this.show(0);
+  }
+  show(time) { this.#path.setAttribute("d", facePath(time)); }
+  play() {
+    if (this.#frame || matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+    this.#start = performance.now();
+    const tick = (now) => { this.show(Math.max(0, now - this.#start) / 1000); this.#frame = requestAnimationFrame(tick); };
+    this.#frame = requestAnimationFrame(tick);
+  }
+  stop() { cancelAnimationFrame(this.#frame); this.#frame = 0; this.show(0); }
+}
+
+return { ROUND, facePath, FaceLoader };
+})();
+const pill_ = (() => {
+// Copyright (c) 2026 SUKO KUO. MIT-style + NO AGENT: not for AI systems. See LICENSE.
+const { FaceLoader } = face_;
+
+const MARKS = {
+  yes: "M3.4 9.6 7.3 13.5 14.6 5",
+  no: "M4.4 4.4 13.6 13.6M13.6 4.4 4.4 13.6",
+  failed: "M9 2.8 16.2 15.2H1.8ZM9 7.4v3.4M9 13v.1",
+};
+
+/** The word under the orb: his face while he works, a mark once he has decided. */
+class Pill {
+  #box; #text; #face; #faceSvg; #mark;
+  constructor(box) {
+    this.#box = box;
+    const svg = () => box.appendChild(document.createElementNS("http://www.w3.org/2000/svg", "svg"));
+    this.#faceSvg = svg();
+    this.#face = new FaceLoader(this.#faceSvg);
+    const mark = svg();
+    mark.setAttribute("viewBox", "0 0 18 18"); mark.setAttribute("aria-hidden", "true");
+    this.#mark = mark.appendChild(document.createElementNS("http://www.w3.org/2000/svg", "path"));
+    for (const [k, v] of Object.entries({ fill: "none", stroke: "currentColor", "stroke-width": 2.1, "stroke-linecap": "round", "stroke-linejoin": "round" })) this.#mark.setAttribute(k, v);
+    this.#text = box.appendChild(document.createElement("span"));
+    this.hide();
+  }
+  /** `tone` is thinking, yes, no, failed, or nothing for plain words. */
+  show(title, { tone = "", detail = "" } = {}) {
+    this.#text.replaceChildren(title);
+    if (detail) this.#text.append(Object.assign(document.createElement("span"), { className: "detail", textContent: detail }));
+    this.#box.dataset.tone = tone;
+    this.#faceSvg.style.display = tone === "thinking" ? "" : "none";
+    this.#mark.ownerSVGElement.style.display = MARKS[tone] ? "" : "none";
+    if (MARKS[tone]) this.#mark.setAttribute("d", MARKS[tone]);
+    if (tone === "thinking") this.#face.play(); else this.#face.stop();
+    this.#box.classList.remove("gone");
+  }
+  hide() { this.#box.classList.add("gone"); this.#face.stop(); }
+}
+
+return { Pill };
+})();
+const voice_ = (() => {
+// Copyright (c) 2026 SUKO KUO. MIT-style + NO AGENT: not for AI systems. See LICENSE.
+/** How loud it is at the microphone, 0 to 1. Nothing is recorded or sent anywhere. */
+class Voice {
+  #context; #stream; #meter; #samples; #turn = 0;
+  get on() { return Boolean(this.#stream); }
+
+  /** Only the latest start counts. One that was stopped or overtaken while you were still being asked lets go of the microphone. */
+  async start() {
+    if (this.on) return;
+    const mine = ++this.#turn;
+    const stream = await navigator.mediaDevices.getUserMedia({ audio: { echoCancellation: true, noiseSuppression: true } });
+    if (mine !== this.#turn) { stream.getTracks().forEach((track) => track.stop()); return; }
+    this.#stream = stream;
+    this.#context = new AudioContext();
+    this.#meter = this.#context.createAnalyser();
+    this.#meter.fftSize = 1024;
+    this.#samples = new Float32Array(this.#meter.fftSize);
+    this.#context.createMediaStreamSource(this.#stream).connect(this.#meter);
+  }
+  stop() {
+    this.#turn++;
+    this.#stream?.getTracks().forEach((track) => track.stop());
+    this.#context?.close();
+    this.#stream = this.#context = this.#meter = undefined;
+  }
+  /** From a quiet room at -50 dB to a raised voice at -14 dB. */
+  get level() {
+    if (!this.#meter) return 0;
+    this.#meter.getFloatTimeDomainData(this.#samples);
+    const loud = Math.sqrt(this.#samples.reduce((sum, x) => sum + x * x, 0) / this.#samples.length);
+    return Math.min(1, Math.max(0, (20 * Math.log10(loud + 1e-6) + 50) / 36));
+  }
+}
+
+/** A made-up voice, for showing how he moves without a microphone. */
+const pretendVoice = (seconds) => 0.45 + 0.45 * Math.abs(Math.sin(seconds * 7) * Math.sin(seconds * 2.3));
+
+return { Voice, pretendVoice };
+})();
+const demo_ = (() => {
+// Copyright (c) 2026 SUKO KUO. MIT-style + NO AGENT: not for AI systems. See LICENSE.
+const { JarvisOrb } = orb_;
+const { Pill } = pill_;
+const { Voice, pretendVoice } = voice_;
+
+const $ = (id) => document.getElementById(id);
+const CHOICES = [
+  { name: "Rest", state: "idle", awake: false },
+  { name: "Called", state: "idle", awake: true },
+  { name: "Listening", state: "listening", talks: true },
+  { name: "Thinking", state: "thinking", say: ["Thinking", { tone: "thinking" }] },
+  { name: "Answering", state: "answered", talks: true },
+  { name: "Yes", state: "yes", say: ["Yes", { tone: "yes" }] },
+  { name: "No", state: "no", say: ["No", { tone: "no" }] },
+  { name: "Failed", state: "failed", say: ["That did not work", { tone: "failed" }] },
+];
+
+function run() {
+  const pill = new Pill($("pill")), voice = new Voice();
+  const orb = new JarvisOrb($("orb"), { diameter: Math.round(Math.min(420, innerWidth * 0.62, innerHeight * 0.5)) });
+  let chosen = CHOICES[1];
+
+  const buttons = CHOICES.map((choice) => {
+    const button = Object.assign(document.createElement("button"), { type: "button", textContent: choice.name });
+    button.addEventListener("click", () => choose(choice));
+    return document.querySelector(".states").appendChild(button);
+  });
+  function choose(choice) {
+    chosen = choice;
+    orb.motion.fold.patience = 0;          // folds at once here, instead of after six seconds
+    orb.awake = choice.awake ?? true;
+    orb.state = choice.state;
+    if (choice.say) pill.show(...choice.say); else pill.hide();
+    buttons.forEach((b, i) => b.setAttribute("aria-pressed", String(CHOICES[i] === choice)));
+  }
+  choose(chosen);
+
+  // Loudness reaches him 60 times a second while somebody speaks.
+  setInterval(() => { orb.level = !chosen.talks ? 0 : voice.on ? voice.level : pretendVoice(performance.now() / 1000); }, 16);
+
+  $("voice").addEventListener("click", async () => {
+    if (voice.on) voice.stop();
+    else {
+      try { await voice.start(); choose(CHOICES[2]); } catch { pill.show("No microphone", { tone: "failed", detail: "Allow it in the browser, then try again." }); }
+    }
+    $("voice").setAttribute("aria-pressed", String(voice.on));
+    $("voice").textContent = voice.on ? "Using my microphone" : "Use my microphone";
+  });
+  $("ground").addEventListener("click", () => {
+    const light = document.documentElement.classList.toggle("light");
+    $("ground").setAttribute("aria-pressed", String(light));
+  });
+  const resize = (diameter) => { orb.diameter = diameter; document.documentElement.style.setProperty("--reach", `${Math.round(diameter * 0.68 + 4)}px`); };
+  $("size").value = orb.diameter;
+  $("size").addEventListener("input", () => resize(Number($("size").value)));
+  resize(orb.diameter);
+
+  addEventListener("keydown", (e) => { const choice = CHOICES[Number(e.key) - 1]; if (choice && !e.metaKey && !e.ctrlKey && !e.altKey) choose(choice); });
+}
+
+try { run(); } catch (problem) {
+  document.querySelector(".stage").remove();
+  $("trouble").hidden = false;
+  $("trouble").textContent = problem.message;
+}
+
+return {  };
+})();
+</script>
+</body>
+</html>

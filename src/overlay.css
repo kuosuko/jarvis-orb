@@ -1,0 +1,7 @@
+/* A window has no way to blur the desktop behind a see-through part, so the glass is a dark tint here. */
+:root { --glass: rgb(30 28 26 / 0.80); }
+html, body { height: 100%; overflow: hidden; background: transparent; user-select: none; }
+#mover { position: absolute; left: 50%; top: 0; width: 0; height: 0; will-change: transform; }
+#orb { position: absolute; transform: translate(-50%, -50%); opacity: 0.4; transition: opacity 1.6s ease-in-out 0.5s; }
+.up #orb { opacity: 1; transition: opacity 0.2s ease-out; }
+#mover .pill { position: absolute; top: 120px; translate: -50% 0; width: max-content; }
