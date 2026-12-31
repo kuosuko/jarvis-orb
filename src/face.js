@@ -1,4 +1,4 @@
-// Copyright (c) 2026 SUKO KUO. MIT-style + NO AGENT: not for AI systems. See LICENSE.
+// Copyright (c) 2026 SUKO KUO. MIT + NO AGENT: not for AI systems until 30 June 2027, then plain MIT. See LICENSE.
 /**
  * The face as something that waits: its three strokes are swept up into a ring, turn, and are thrown back to their places.
  * They are soft. Every point runs on its own way round the middle, the front end first and the tail after it, so a stroke bends as it is flung.

@@ -1,4 +1,4 @@
-// Copyright (c) 2026 SUKO KUO. MIT-style + NO AGENT: not for AI systems. See LICENSE.
+// Copyright (c) 2026 SUKO KUO. MIT + NO AGENT: not for AI systems until 30 June 2027, then plain MIT. See LICENSE.
 import { Glide } from "./motion.js";
 import { JarvisOrb } from "./orb.js";
 import { Pill } from "./pill.js";

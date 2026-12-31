@@ -1,4 +1,4 @@
-// Copyright (c) 2026 SUKO KUO. MIT-style + NO AGENT: not for AI systems. See LICENSE.
+// Copyright (c) 2026 SUKO KUO. MIT + NO AGENT: not for AI systems until 30 June 2027, then plain MIT. See LICENSE.
 import { FLOATS_PER_STROKE, makeGeometry } from "./geometry.js";
 import { OrbMotion, STATES } from "./motion.js";
 import { developFragment, screenVertex, strokeFragment, strokeVertex } from "./shaders.js";

@@ -1,4 +1,4 @@
-// Copyright (c) 2026 SUKO KUO. MIT-style + NO AGENT: not for AI systems. See LICENSE.
+// Copyright (c) 2026 SUKO KUO. MIT + NO AGENT: not for AI systems until 30 June 2027, then plain MIT. See LICENSE.
 /** What he is doing. `idle` is rest, or waiting for you once he is awake. */
 export const STATES = ["idle", "listening", "thinking", "answered", "yes", "no", "failed"];
 

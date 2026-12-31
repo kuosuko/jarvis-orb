@@ -79,11 +79,12 @@ The source of the Mac app is not public. These are the SHA-256 fingerprints of i
 
 ## License
 
-Copyright (c) 2026 SUKO KUO, under the MIT + NO AGENT License. It is a variant of the idea behind [MITNC](https://github.com/the-shop/mitnc), for every AI system instead of one company's.
+Copyright (c) 2026 SUKO KUO. **No agents until 30 June 2027, then plain MIT.**
 
 - People may use, change, share and sell it, as long as the copyright line and the license stay with it.
-- The code may not be given to any AI system: no coding agents, no chat assistants, no training, and no having an AI recreate it from the code, a picture or a video. The only exception is explicit written permission from the author. Connecting your own assistant to the running orb is fine.
+- Until 30 June 2027, the code may not be given to any AI system: no coding agents, no chat assistants, no training, and no having an AI recreate it from the code, a picture or a video. The only exception is explicit written permission from the author. Connecting your own assistant to the running orb is fine.
+- From 1 July 2027, that condition ends by itself and only the MIT License is left.
 
-The full text is in [LICENSE](LICENSE). Because of the exception this is "source available", not open source in the strict sense. Electron comes with its own license.
+The full text is in [LICENSE](LICENSE). It is a variant of the idea behind [MITNC](https://github.com/the-shop/mitnc), for every AI system instead of one company's, and with an end date. Until that date it is "source available", not open source in the strict sense. Electron comes with its own license.
 
 This is a fan-made design inspired by J.A.R.V.I.S. from the Iron Man films. It is not connected to or approved by Marvel or Disney.

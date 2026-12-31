@@ -1,4 +1,4 @@
-// Copyright (c) 2026 SUKO KUO. MIT-style + NO AGENT: not for AI systems. See LICENSE.
+// Copyright (c) 2026 SUKO KUO. MIT + NO AGENT: not for AI systems until 30 June 2027, then plain MIT. See LICENSE.
 /** How loud it is at the microphone, 0 to 1. Nothing is recorded or sent anywhere. */
 export class Voice {
   #context; #stream; #meter; #samples; #turn = 0;

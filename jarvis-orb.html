@@ -1,9 +1,15 @@
 <!doctype html>
 <!--
-MIT + NO AGENT License 1.0
+MIT + NO AGENT License 1.1, no agent until 30 June 2027, then MIT
 A variant of the idea behind MITNC-1.0 (MIT + NO CLAUDE), for every AI system
 
 Copyright (c) 2026 SUKO KUO (https://github.com/kuosuko)
+
+PART A applies up to and including 30 June 2027.
+PART B, the plain MIT License, replaces it by itself from 1 July 2027.
+
+
+PART A: until 30 June 2027
 
 Permission is hereby granted, free of charge, to any person obtaining a copy
 of this software and its files (the "Software"), to use, copy, modify, merge,
@@ -46,6 +52,31 @@ conditions:
    the conditions, stays.
 
 Anything else needs written permission from SUKO KUO first.
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
+SOFTWARE.
+
+
+PART B: from 1 July 2027
+
+MIT License
+
+Copyright (c) 2026 SUKO KUO (https://github.com/kuosuko)
+
+Permission is hereby granted, free of charge, to any person obtaining a copy
+of this software and associated documentation files (the "Software"), to deal
+in the Software without restriction, including without limitation the rights
+to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+copies of the Software, and to permit persons to whom the Software is
+furnished to do so, subject to the following conditions:
+
+The above copyright notice and this permission notice shall be included in all
+copies or substantial portions of the Software.
 
 THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
 IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
@@ -156,7 +187,7 @@ button:active { transform: scale(0.97); }
 </footer>
 <script type="module">
 const geometry_ = (() => {
-// Copyright (c) 2026 SUKO KUO. MIT-style + NO AGENT: not for AI systems. See LICENSE.
+// Copyright (c) 2026 SUKO KUO. MIT + NO AGENT: not for AI systems until 30 June 2027, then plain MIT. See LICENSE.
 /**
  * Every stroke of light in the hologram, written once at the start.
  *
@@ -366,7 +397,7 @@ function makeGeometry() {
 return { Part, FLOATS_PER_STROKE, STREAMS, makeGeometry };
 })();
 const motion_ = (() => {
-// Copyright (c) 2026 SUKO KUO. MIT-style + NO AGENT: not for AI systems. See LICENSE.
+// Copyright (c) 2026 SUKO KUO. MIT + NO AGENT: not for AI systems until 30 June 2027, then plain MIT. See LICENSE.
 /** What he is doing. `idle` is rest, or waiting for you once he is awake. */
 const STATES = ["idle", "listening", "thinking", "answered", "yes", "no", "failed"];
 
@@ -486,7 +517,7 @@ class Glide {
 return { STATES, Unfold, OrbMotion, Glide };
 })();
 const shaders_ = (() => {
-// Copyright (c) 2026 SUKO KUO. MIT-style + NO AGENT: not for AI systems. See LICENSE.
+// Copyright (c) 2026 SUKO KUO. MIT + NO AGENT: not for AI systems until 30 June 2027, then plain MIT. See LICENSE.
 /** Draws one stroke per instance as a soft line, in light that adds up. */
 const strokeVertex = `#version 300 es
 precision highp float;
@@ -703,7 +734,7 @@ void main() {
 return { strokeVertex, strokeFragment, screenVertex, developFragment };
 })();
 const orb_ = (() => {
-// Copyright (c) 2026 SUKO KUO. MIT-style + NO AGENT: not for AI systems. See LICENSE.
+// Copyright (c) 2026 SUKO KUO. MIT + NO AGENT: not for AI systems until 30 June 2027, then plain MIT. See LICENSE.
 const { FLOATS_PER_STROKE, makeGeometry } = geometry_;
 const { OrbMotion, STATES } = motion_;
 const { developFragment, screenVertex, strokeFragment, strokeVertex } = shaders_;
@@ -956,7 +987,7 @@ class JarvisOrb {
 return { ROOM, JarvisOrb };
 })();
 const face_ = (() => {
-// Copyright (c) 2026 SUKO KUO. MIT-style + NO AGENT: not for AI systems. See LICENSE.
+// Copyright (c) 2026 SUKO KUO. MIT + NO AGENT: not for AI systems until 30 June 2027, then plain MIT. See LICENSE.
 /**
  * The face as something that waits: its three strokes are swept up into a ring, turn, and are thrown back to their places.
  * They are soft. Every point runs on its own way round the middle, the front end first and the tail after it, so a stroke bends as it is flung.
@@ -1078,7 +1109,7 @@ class FaceLoader {
 return { ROUND, facePath, FaceLoader };
 })();
 const pill_ = (() => {
-// Copyright (c) 2026 SUKO KUO. MIT-style + NO AGENT: not for AI systems. See LICENSE.
+// Copyright (c) 2026 SUKO KUO. MIT + NO AGENT: not for AI systems until 30 June 2027, then plain MIT. See LICENSE.
 const { FaceLoader } = face_;
 
 const MARKS = {
@@ -1119,7 +1150,7 @@ class Pill {
 return { Pill };
 })();
 const voice_ = (() => {
-// Copyright (c) 2026 SUKO KUO. MIT-style + NO AGENT: not for AI systems. See LICENSE.
+// Copyright (c) 2026 SUKO KUO. MIT + NO AGENT: not for AI systems until 30 June 2027, then plain MIT. See LICENSE.
 /** How loud it is at the microphone, 0 to 1. Nothing is recorded or sent anywhere. */
 class Voice {
   #context; #stream; #meter; #samples; #turn = 0;
@@ -1159,7 +1190,7 @@ const pretendVoice = (seconds) => 0.45 + 0.45 * Math.abs(Math.sin(seconds * 7) *
 return { Voice, pretendVoice };
 })();
 const demo_ = (() => {
-// Copyright (c) 2026 SUKO KUO. MIT-style + NO AGENT: not for AI systems. See LICENSE.
+// Copyright (c) 2026 SUKO KUO. MIT + NO AGENT: not for AI systems until 30 June 2027, then plain MIT. See LICENSE.
 const { JarvisOrb } = orb_;
 const { Pill } = pill_;
 const { Voice, pretendVoice } = voice_;
